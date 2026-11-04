@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enrico Santoro, data scientist and AI/ML engineer</title>
+  <meta name="description" content="Portfolio of Enrico Santoro: machine learning systems for maps, MRI scans, school questionnaires and test specifications.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#space-title">Skip to the projects</a>
+
+  <header class="intro">
+    <h1 class="name" id="name" aria-label="Enrico Santoro">
+      <span class="word">Enrico</span>
+      <span class="word">Santoro</span>
+    </h1>
+    <div class="intro-text">
+      <p class="role">Data scientist and AI/ML engineer, at Accenture since 2026.</p>
+      <p class="lede">I build machine learning systems that turn messy data (satellite rasters, MRI scans, school questionnaires, test specifications) into something a person can act on.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="space-section" aria-labelledby="space-title">
+      <div class="space-controls">
+        <h2 id="space-title" class="space-title">Each dot is something I made. Arrange them</h2>
+        <div class="projections" role="group" aria-label="Arrange the dots">
+          <button type="button" data-projection="year" aria-pressed="true">by year</button>
+          <button type="button" data-projection="kind" aria-pressed="false">by kind of data</button>
+          <button type="button" data-projection="audience" aria-pressed="false">by who it’s for</button>
+          <button type="button" data-projection="shuffle" aria-pressed="false">at random</button>
+        </div>
+      </div>
+
+      <div class="space" id="space">
+        <div class="clusters" aria-hidden="true"></div>
+        <svg class="edges" aria-hidden="true"></svg>
+        <ul class="nodes" aria-label="Projects"></ul>
+      </div>
+
+      <div class="space-foot">
+        <p class="space-hint" id="space-hint">Lines join things built with the same tools. Point at a dot to follow them, open it to read more.</p>
+        <ul class="legend" id="legend" aria-label="Colours show the kind of data"></ul>
+      </div>
+    </section>
+
+    <section class="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Write to me</h2>
+      <a class="email" href="mailto:enrico.santoro.n2@gmail.com">enrico.santoro.n2@gmail.com</a>
+      <ul class="elsewhere">
+        <li><a href="https://www.linkedin.com/in/enricosan">LinkedIn</a></li>
+        <li><a href="https://github.com/HaimiRich99">GitHub</a></li>
+        <li><a href="https://substack.com/@haimirich">Substack</a></li>
+        <li><a href="https://public.tableau.com/app/profile/enrico.santoro/vizzes">Tableau Public</a></li>
+        <li><a href="https://soundcloud.com/user-716261382">SoundCloud</a></li>
+        <li><a href="https://drive.google.com/open?id=1pvZmjpfgdq5kFriqhWwmv6Az_Z9el94XZ1sbdK2sBHY">Full portfolio document (April 2024)</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>This page arranges itself differently on every visit. You’re looking at arrangement <a id="seed-link" href="?seed=0">0</a>; keep the link to see it again, or <a href="./" id="reroll">ask for a new one</a>.</p>
+  </footer>
+
+  <dialog class="detail" id="detail" aria-labelledby="detail-title">
+    <div class="detail-inner">
+      <div class="detail-band" id="detail-band">
+        <button type="button" class="detail-close" id="detail-close">Close</button>
+        <p class="detail-meta" id="detail-meta"></p>
+        <h2 class="detail-title" id="detail-title"></h2>
+        <p class="detail-subtitle" id="detail-subtitle"></p>
+      </div>
+      <div class="detail-content">
+        <div class="detail-media" id="detail-media"></div>
+        <div class="detail-body" id="detail-body"></div>
+        <h3 class="detail-h3">Built with</h3>
+        <ul class="detail-tools" id="detail-tools"></ul>
+        <div class="detail-links" id="detail-links"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
