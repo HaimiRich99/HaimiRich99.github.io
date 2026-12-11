@@ -144,7 +144,7 @@ const ITEMS = [
     id: "tableau",
     title: "Data visualisation",
     short: "Tableau Public",
-    year: "Ongoing",
+    year: "2025",
     kind: "Tables",
     audience: "Anyone reading data",
     madeFor: "Published on Tableau Public",
@@ -204,7 +204,10 @@ const ITEMS = [
   },
 ];
 
-const YEAR_ORDER = ["2024", "2025", "2026", "Ongoing"];
+// By year, this year and the things still going share one group.
+const NOW = "2026 and ongoing";
+const YEAR_ORDER = ["2024", "2025", NOW];
+const yearGroup = (item) => (item.year === "2026" || item.year === "Ongoing" ? NOW : item.year);
 const PALETTE = Object.values(KINDS);
 
 const driveThumb = (id, w = 640) => `https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
@@ -246,9 +249,6 @@ const shuffled = (arr) => {
 };
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-document.getElementById("seed-link").textContent = seed;
-document.getElementById("seed-link").href = `?seed=${seed}`;
 
 // The name: each letter gets a width and a weight from the seed,
 // is pulled wider near the cursor, and is dealt again on a click.
@@ -315,8 +315,6 @@ const space = document.getElementById("space");
 const svg = space.querySelector(".edges");
 const nodesEl = space.querySelector(".nodes");
 const clustersEl = space.querySelector(".clusters");
-const hint = document.getElementById("space-hint");
-const defaultHint = hint.textContent;
 
 const nodes = new Map(); // id -> { item, el, x, y, w, h }
 
@@ -339,16 +337,6 @@ for (const item of ITEMS) {
   nodes.set(item.id, { item, el: btn, x: 0, y: 0, w: 0, h: 0 });
 }
 
-// Legend: one entry per kind of data on the page.
-const legend = document.getElementById("legend");
-for (const [name, key] of Object.entries(KINDS)) {
-  if (!ITEMS.some((i) => i.kind === name)) continue;
-  const li = document.createElement("li");
-  paint(li, key);
-  li.textContent = name;
-  legend.appendChild(li);
-}
-
 // Edges: two things are joined when they share a tool.
 const edges = [];
 for (let i = 0; i < ITEMS.length; i++) {
@@ -366,26 +354,14 @@ function focusNode(id) {
   space.classList.toggle("focusing", !!id);
   for (const n of nodes.values()) n.el.classList.remove("active", "near");
   for (const e of edges) e.line.classList.remove("lit");
-  if (!id) { hint.textContent = defaultHint; return; }
+  if (!id) return;
 
   nodes.get(id).el.classList.add("active");
-  const links = [];
   for (const e of edges) {
     if (e.a !== id && e.b !== id) continue;
     e.line.classList.add("lit");
-    const other = e.a === id ? e.b : e.a;
-    nodes.get(other).el.classList.add("near");
-    links.push(`${e.shared.join(" and ")} with ${nodes.get(other).item.title}`);
+    nodes.get(e.a === id ? e.b : e.a).el.classList.add("near");
   }
-  const title = nodes.get(id).item.title;
-  hint.textContent = links.length
-    ? `${title} shares ${listJoin(links)}.`
-    : `${title} doesn’t share tools with anything else here.`;
-}
-
-function listJoin(parts) {
-  if (parts.length < 2) return parts.join("");
-  return `${parts.slice(0, -1).join("; ")}; and ${parts[parts.length - 1]}`;
 }
 
 
@@ -402,15 +378,15 @@ function measure() {
 
 function groupsFor(projection) {
   if (projection === "shuffle") return null;
-  const key = projection;
-  const names = [...new Set(ITEMS.map((i) => i[key]))];
+  const groupOf = projection === "year" ? yearGroup : (i) => i[projection];
+  const names = [...new Set(ITEMS.map(groupOf))];
   const ordered = projection === "year"
     ? YEAR_ORDER.filter((y) => names.includes(y))
     : shuffled(names);
   const colours = shuffled(PALETTE);
   return ordered.map((name, gi) => ({
     name,
-    ids: ITEMS.filter((i) => i[key] === name).map((i) => i.id),
+    ids: ITEMS.filter((i) => groupOf(i) === name).map((i) => i.id),
     colour: projection === "kind" ? KINDS[name] : colours[gi % colours.length],
   }));
 }

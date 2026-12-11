@@ -73,12 +73,7 @@ img { display: block; max-width: 100%; }
 
 /* Intro ------------------------------------------------------------- */
 .intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 2.5rem;
   padding: clamp(1.5rem, 4vw, 3rem) var(--gutter) 0;
-  max-width: 78rem;
 }
 
 .name {
@@ -95,7 +90,7 @@ img { display: block; max-width: 100%; }
 .name .word { display: block; white-space: nowrap; }
 .name .ch { display: inline-block; }
 
-.intro-text { flex: 1 1 26rem; max-width: 40rem; }
+.intro-text { margin-top: 0.6rem; max-width: 40rem; }
 .role {
   margin: 0;
   font-family: var(--display);
@@ -110,7 +105,7 @@ img { display: block; max-width: 100%; }
 }
 
 /* The space --------------------------------------------------------- */
-.space-section { padding: clamp(2rem, 5vw, 3.5rem) 0 2.5rem; }
+.space-section { padding: clamp(2rem, 5vw, 3rem) 0 1.5rem; }
 
 .space-controls { padding: 0 var(--gutter); max-width: 62rem; }
 .space-title {
@@ -262,44 +257,10 @@ img { display: block; max-width: 100%; }
 .node.near .dot { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--red); }
 .node:focus-visible { outline-offset: 0; }
 
-.space-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-  margin: 1rem var(--gutter) 0;
-}
-.space-hint {
-  margin: 0;
-  max-width: 62ch;
-  min-height: 3.2em;
-  color: var(--ink-soft);
-  font-size: var(--step--1);
-}
-.legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1.1rem;
-  font-size: var(--step--1);
-  max-width: 36rem;
-}
-.legend li { display: flex; align-items: center; gap: 0.4rem; }
-.legend li::before {
-  content: "";
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--kind);
-  box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 2.5px var(--ink);
-}
-
 /* Contact: the signature at the end of the page ----------------------- */
 .contact {
   margin: 0 var(--gutter);
-  padding: 2.5rem 0 1.5rem;
+  padding: 2.5rem 0 3.5rem;
   /* the double red line under a finished exercise */
   border-top: 6px double var(--red);
 }
@@ -331,14 +292,6 @@ img { display: block; max-width: 100%; }
   flex-wrap: wrap;
   gap: 0.5rem 1.75rem;
 }
-
-.footer {
-  margin: 0 var(--gutter);
-  padding: 0 0 2.5rem;
-  color: var(--ink-soft);
-  font-size: var(--step--1);
-}
-.footer p { margin: 0; max-width: 62ch; }
 
 /* Detail dialog: a clean sheet with a margin line in the kind's colour -- */
 .detail {
