@@ -22,6 +22,7 @@
 
   --display: "Anybody", "Arial Narrow", sans-serif;
   --text: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --hand: "Reenie Beanie", "Segoe Print", cursive;
 
   --step--1: 0.9375rem;
   --step-0: 1.125rem;
@@ -47,7 +48,9 @@ body {
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: var(--square) var(--square);
+  position: relative;
 }
+.intro, main { position: relative; z-index: 1; }
 
 a { color: var(--blue); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -410,3 +413,42 @@ img { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Margins: pencil scribbles in whatever space is left -------------- */
+.doodles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.doodle {
+  position: absolute;
+  color: var(--pencil);
+  font-family: var(--hand);
+  font-size: 1.55rem;
+  line-height: 1.05;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.doodle.shown { opacity: 0.75; }
+.doodle pre { margin: 0; font: inherit; }
+.doodle svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; }
+.doodle svg .head { fill: currentColor; stroke: none; }
+.d-music { display: flex; align-items: flex-end; gap: 0.3rem; }
+.d-tempo { font-size: 1.35rem; }
+.d-big { font-size: 1.8rem; }
+.d-scheme { letter-spacing: 0.12em; }
+.d-red {
+  font-weight: normal;
+  color: var(--red);
+  border: 1.5px solid currentColor;
+  border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;
+  padding: 0 0.3em;
+  margin-left: 0.3em;
+  opacity: 0.8;
+}
+.d-blue { color: var(--blue); opacity: 0.8; }
+@media (prefers-reduced-motion: reduce) { .doodle { transition: none; } }
+@media print { .doodles { display: none; } }

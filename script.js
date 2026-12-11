@@ -555,6 +555,7 @@ function arrange(projection, { fromCenter = false } = {}) {
   }
 
   if (anim) cancelAnimationFrame(anim);
+  eraseScribbles();
   const duration = reduceMotion ? 0 : fromCenter ? 1600 : 900;
   const t0 = performance.now();
   const ease = (t) => 1 - Math.pow(1 - t, 4);
@@ -572,8 +573,118 @@ function arrange(projection, { fromCenter = false } = {}) {
     }
     place();
     if (t < 1) anim = requestAnimationFrame(step);
+    else { anim = null; scribble(); }
   };
   anim = requestAnimationFrame(step);
+}
+
+// Margins -----------------------------------------------------------------
+// Pencil scribbles in the empty parts of the page: music, verses, code.
+// They go only where nothing else is, and move when the dots move.
+
+const doodleLayer = document.createElement("div");
+doodleLayer.className = "doodles";
+doodleLayer.setAttribute("aria-hidden", "true");
+document.body.prepend(doodleLayer);
+const doodleRng = mulberry32(seed * 7 + 3);
+const dr = (min, max) => min + doodleRng() * (max - min);
+const wob = (v, k = 1.2) => (v + dr(-k, k)).toFixed(1);
+
+function staff(width, bars) {
+  // Five lines that don't quite stay straight, some notes, a bar line or two.
+  const gap = 7, top = 14, n = bars.length;
+  let s = `<svg width="${width}" height="${top * 2 + gap * 4}" viewBox="0 0 ${width} ${top * 2 + gap * 4}">`;
+  for (let l = 0; l < 5; l++) {
+    const y = top + l * gap;
+    s += `<path d="M${wob(2)},${wob(y)} Q${wob(width / 2, 4)},${wob(y, 2)} ${wob(width - 2)},${wob(y)}"/>`;
+  }
+  const barW = (width - 8) / n;
+  bars.forEach((notes, b) => {
+    const x0 = 6 + b * barW;
+    notes.forEach((p, i) => {
+      const x = x0 + 10 + i * ((barW - 16) / notes.length);
+      const y = top + gap * 4 - p * (gap / 2);
+      s += `<ellipse class="head" cx="${wob(x, 0.6)}" cy="${y}" rx="4.2" ry="3" transform="rotate(-22 ${x} ${y})"/>`;
+      s += `<path d="M${x + 3.8},${y - 1} L${wob(x + 4, 0.8)},${y - 24}"/>`;
+    });
+    if (b < n - 1) s += `<path d="M${wob(x0 + barW, 0.6)},${top} L${wob(x0 + barW, 0.8)},${top + gap * 4}"/>`;
+  });
+  return s + `</svg>`;
+}
+
+const DOODLES = [
+  () => `<div class="d-music">${staff(dr(190, 240), [[2, 4, 6], [5, 3, 1, 3]])}<span class="d-tempo">rit.</span></div>`,
+  () => `<div class="d-music">${staff(dr(120, 150), [[7, 5], [4]])}</div>`,
+  () => `<div class="d-tempo d-big">♩ = 72</div>`,
+  () => `<div class="d-verse">Nel / mez / zo / del / cam / min / di / no / stra / vi / ta <b class="d-red">11</b></div>`,
+  () => `<div class="d-verse">Solo et pensoso i più deserti campi<br>vo mesurando a passi tardi et lenti</div>`,
+  () => `<div class="d-verse">e il naufragar m’è dolce in questo mare</div>`,
+  () => `<div class="d-verse d-scheme">ABBA<br>ABBA<br>CDC<br>DCD</div>`,
+  () => `<pre class="d-code">def endecasillabo(verso):\n    return len(sillabe(verso)) == 11</pre>`,
+  () => `<pre class="d-code">for nota in battuta:\n    suona(nota)</pre>`,
+  () => `<pre class="d-code">while not sonetto.finito():\n    riscrivi()  <span class="d-blue"># ancora</span></pre>`,
+  () => `<pre class="d-code">model.fit(X, y)</pre>`,
+];
+// Each visit writes its scribbles once; later arrangements only move them.
+const doodleEls = DOODLES.map((make) => {
+  const el = document.createElement("div");
+  el.className = "doodle";
+  el.innerHTML = make();
+  el.dataset.tilt = dr(-7, 7).toFixed(1);
+  doodleLayer.appendChild(el);
+  return el;
+});
+
+function scribble() {
+  const base = document.body.getBoundingClientRect();
+  const W = document.documentElement.clientWidth;
+  const H = document.body.scrollHeight;
+  const pad = W < 600 ? 14 : 18;
+  const taken = [...document.querySelectorAll(
+    ".name .word, .role, .lede, .space-title, .node, .cluster-ring, .cluster-label, .contact"
+  )].map((el) => {
+    const r = el.getBoundingClientRect();
+    return { x0: r.left - base.left - pad, y0: r.top - base.top - pad, x1: r.right - base.left + pad, y1: r.bottom - base.top + pad };
+  });
+  const hits = (a) => taken.some((b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0);
+
+  for (const el of shuffledWith(doodleEls, doodleRng)) {
+    el.style.transform = "none";
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const a = (parseFloat(el.dataset.tilt) * Math.PI) / 180;
+    const bw = w * Math.abs(Math.cos(a)) + h * Math.abs(Math.sin(a));
+    const bh = w * Math.abs(Math.sin(a)) + h * Math.abs(Math.cos(a));
+    let spot = null;
+    for (let tries = 0; tries < 80 && !spot && bw < W - 8; tries++) {
+      const cx = dr(bw / 2 + 4, W - bw / 2 - 4), cy = dr(bh / 2 + 4, H - bh / 2 - 4);
+      const box = { x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2 };
+      if (!hits(box)) spot = { cx, cy, box };
+    }
+    if (!spot) { el.classList.remove("shown"); continue; }
+    taken.push({ x0: spot.box.x0 - 24, y0: spot.box.y0 - 24, x1: spot.box.x1 + 24, y1: spot.box.y1 + 24 });
+    el.style.left = `${spot.cx - w / 2}px`;
+    el.style.top = `${spot.cy - h / 2}px`;
+    el.style.transform = `rotate(${el.dataset.tilt}deg)`;
+    el.classList.add("shown");
+  }
+}
+// A late web font changes the size of labels: find new spots once it lands.
+if (document.fonts) {
+  let fontTimer;
+  document.fonts.addEventListener("loadingdone", () => {
+    clearTimeout(fontTimer);
+    fontTimer = setTimeout(() => { if (!anim && space.classList.contains("ready")) scribble(); }, 100);
+  });
+}
+const eraseScribbles = () => doodleEls.forEach((el) => el.classList.remove("shown"));
+
+function shuffledWith(arr, r) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
 document.querySelectorAll(".projections button").forEach((btn) => {
