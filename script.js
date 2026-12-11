@@ -251,10 +251,17 @@ document.getElementById("seed-link").textContent = seed;
 document.getElementById("seed-link").href = `?seed=${seed}`;
 
 // The name: each letter gets a width and a weight from the seed,
-// and is pulled wider near the cursor.
+// is pulled wider near the cursor, and is dealt again on a click.
 
 const nameEl = document.getElementById("name");
 const letters = [];
+// Kept within a readable range: no letter gets too narrow or too thin.
+const dealLetter = (r = rand) => ({ wdth: r(78, 128), wght: r(560, 880) });
+// Clicks use their own randomness, so the arrangement link still reproduces the page.
+const freeRand = (min, max) => min + Math.random() * (max - min);
+const setLetter = (l, wdth, wght) => {
+  l.el.style.fontVariationSettings = `"wdth" ${wdth.toFixed(1)}, "wght" ${wght.toFixed(0)}`;
+};
 nameEl.querySelectorAll(".word").forEach((word) => {
   const text = word.textContent.trim();
   word.textContent = "";
@@ -263,11 +270,16 @@ nameEl.querySelectorAll(".word").forEach((word) => {
     const span = document.createElement("span");
     span.className = "ch";
     span.textContent = c;
-    // Kept within a readable range: no letter gets too narrow or too thin.
-    const base = { wdth: rand(82, 122), wght: rand(600, 850) };
-    span.style.fontVariationSettings = `"wdth" ${base.wdth.toFixed(0)}, "wght" ${base.wght.toFixed(0)}`;
     word.appendChild(span);
-    letters.push({ el: span, base });
+    const l = { el: span, base: dealLetter() };
+    setLetter(l, l.base.wdth, l.base.wght);
+    letters.push(l);
+  }
+});
+nameEl.addEventListener("click", () => {
+  for (const l of letters) {
+    l.base = dealLetter(freeRand);
+    setLetter(l, l.base.wdth, l.base.wght);
   }
 });
 
@@ -282,11 +294,11 @@ if (!reduceMotion) {
         const r = l.el.getBoundingClientRect();
         const dx = pointer.x - (r.left + r.width / 2);
         const dy = pointer.y - (r.top + r.height / 2);
-        const pull = Math.exp(-(dx * dx + dy * dy) / (2 * 160 * 160));
-        wdth += (138 - wdth) * pull;
-        wght += (880 - wght) * pull;
+        const pull = Math.exp(-(dx * dx + dy * dy) / (2 * 70 * 70));
+        wdth += (145 - wdth) * pull;
+        wght += (900 - wght) * pull;
       }
-      l.el.style.fontVariationSettings = `"wdth" ${wdth.toFixed(1)}, "wght" ${wght.toFixed(0)}`;
+      setLetter(l, wdth, wght);
     }
   };
   window.addEventListener("pointermove", (e) => {
@@ -426,22 +438,24 @@ function layout(projection) {
     const maxW = Math.max(...all.map((n) => n.w));
     const rowH = Math.max(...all.map((n) => n.h));
     const rowGap = rowH + 16;
-    const labelSpace = projection === "year" ? 120 : 70; // room for the group name above
-    const cols = Math.max(1, Math.min(groups.length, Math.floor((W - PAD * 2) / (maxW + 48))));
+    const labelSpace = projection === "year" ? 100 : 80; // room for the group name and its circle above
+    // Leave room on the left of each column for the circle drawn round it.
+    const ringRoom = narrow ? 28 : 56;
+    const cols = Math.max(1, Math.min(groups.length, Math.floor((W - PAD * 2) / (maxW + 48 + ringRoom))));
     const rows = Math.ceil(groups.length / cols);
     const tallest = (Math.max(...groups.map((g) => g.ids.length)) - 1) * rowGap + rowH;
     const cellW = (W - PAD * 2) / cols;
-    const cellH = Math.max(labelSpace + tallest + 50, narrow ? 0 : (window.innerHeight * 0.72) / rows);
+    const cellH = Math.max(labelSpace + tallest + 90, narrow ? 0 : (window.innerHeight * 0.72) / rows);
     H = rows * cellH;
 
     groups.forEach((g, gi) => {
       const col = gi % cols;
       const row = Math.floor(gi / cols);
-      const slackX = Math.max(0, cellW - maxW - 48);
+      const slackX = Math.max(0, cellW - maxW - 48 - ringRoom);
       const stackH = (g.ids.length - 1) * rowGap + rowH;
-      const slackY = Math.max(0, cellH - labelSpace - stackH - 50);
+      const slackY = Math.max(0, cellH - labelSpace - stackH - 90);
       // Years read left to right, so their columns stay on a fixed grid.
-      const x = PAD + col * cellW + (projection === "year" ? 0 : rand(0, slackX));
+      const x = PAD + ringRoom + col * cellW + (projection === "year" ? 0 : rand(0, slackX));
       const top = row * cellH + labelSpace + rowH / 2 + rand(0, slackY);
       shuffled(g.ids).forEach((id, k) => targets.set(id, { x, y: top + k * rowGap }));
     });
@@ -506,32 +520,40 @@ function place() {
   }
 }
 
+// Each group is circled by hand: an irregular ellipse, a little crooked,
+// different on every visit. Its name is written over the top of the line.
 function drawZones(zones) {
   clustersEl.innerHTML = "";
+  const W = space.clientWidth;
+  const wobble = () => rand(40, 60).toFixed(0);
   for (const z of zones) {
-    const padX = 60, padY = 50;
-    const w = z.x1 - z.x0 + padX * 2;
-    const h = Math.max(z.y1 - z.y0 + padY * 2, 150);
-    const cx = (z.x0 + z.x1) / 2, cy = (z.y0 + z.y1) / 2;
+    // An ellipse that contains the group's box needs to be about √2 larger.
+    const w = Math.min((z.x1 - z.x0) * 1.3 + 40, W - 8);
+    const h = Math.max((z.y1 - z.y0) * 1.35 + 40, 90);
+    const cx = Math.min(Math.max((z.x0 + z.x1) / 2, w / 2 + 4), W - w / 2 - 4);
+    const cy = (z.y0 + z.y1) / 2;
+    const tilt = rand(-4, 4);
 
-    const blob = document.createElement("div");
-    blob.className = "cluster-blob";
-    blob.style.width = `${w}px`;
-    blob.style.height = `${h}px`;
-    blob.style.transform = `translate(${cx - w / 2}px, ${cy - h / 2}px)`;
-    blob.style.background = `radial-gradient(closest-side, var(--${z.colour}-tint) 55%, transparent)`;
+    const ring = document.createElement("div");
+    ring.className = "cluster-ring";
+    ring.style.width = `${w}px`;
+    ring.style.height = `${h}px`;
+    ring.style.color = `var(--${z.colour})`;
+    ring.style.borderRadius = `${wobble()}% ${wobble()}% ${wobble()}% ${wobble()}% / ${wobble()}% ${wobble()}% ${wobble()}% ${wobble()}%`;
+    ring.style.transform = `translate(${cx - w / 2}px, ${cy - h / 2}px) rotate(${tilt.toFixed(1)}deg)`;
 
     const label = document.createElement("div");
     label.className = "cluster-label" + (z.year ? " year" : "");
     label.textContent = z.name;
     label.style.color = `var(--${z.colour}-deep)`;
 
-    clustersEl.append(blob, label);
-    const lh = label.offsetHeight;
-    const lx = Math.min(Math.max(8, z.x0 - 8), space.clientWidth - label.offsetWidth - 8);
-    label.style.transform = `translate(${lx}px, ${Math.max(8, z.y0 - lh - 14)}px)`;
+    clustersEl.append(ring, label);
+    const lw = label.offsetWidth, lh = label.offsetHeight;
+    const lx = Math.min(Math.max(8, cx - w / 2 + rand(8, Math.max(9, w * 0.3))), W - lw - 8);
+    const ly = Math.max(4, cy - h / 2 - lh * 0.55);
+    label.style.transform = `translate(${lx}px, ${ly}px) rotate(${(tilt * 0.5).toFixed(1)}deg)`;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      blob.classList.add("shown");
+      ring.classList.add("shown");
       label.classList.add("shown");
     }));
   }
