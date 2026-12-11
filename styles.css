@@ -23,6 +23,8 @@
   --display: "Anybody", "Arial Narrow", sans-serif;
   --text: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
   --hand: "Reenie Beanie", "Segoe Print", cursive;
+  --graphite: #5f6878;   /* scribbles, soft pencil */
+  --ballpoint: #2f4ba3;
 
   --step--1: 0.9375rem;
   --step-0: 1.125rem;
@@ -414,7 +416,7 @@ img { display: block; max-width: 100%; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* Margins: pencil scribbles in whatever space is left -------------- */
+/* Margins: the back pages of the exercise book ---------------------- */
 .doodles {
   position: absolute;
   inset: 0;
@@ -424,31 +426,46 @@ img { display: block; max-width: 100%; }
 }
 .doodle {
   position: absolute;
-  color: var(--pencil);
+  left: 0;
+  top: 0;
+  color: var(--graphite);
   font-family: var(--hand);
-  font-size: 1.55rem;
-  line-height: 1.05;
+  line-height: 1.15;
   white-space: nowrap;
+  transform-origin: 50% 50%;
   opacity: 0;
-  transition: opacity 0.6s ease;
+  transition: opacity 1.4s ease;
 }
-.doodle.shown { opacity: 0.75; }
-.doodle pre { margin: 0; font: inherit; }
-.doodle svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; }
-.doodle svg .head { fill: currentColor; stroke: none; }
-.d-music { display: flex; align-items: flex-end; gap: 0.3rem; }
-.d-tempo { font-size: 1.35rem; }
-.d-big { font-size: 1.8rem; }
-.d-scheme { letter-spacing: 0.12em; }
-.d-red {
-  font-weight: normal;
-  color: var(--red);
-  border: 1.5px solid currentColor;
-  border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%;
-  padding: 0 0.3em;
-  margin-left: 0.3em;
-  opacity: 0.8;
+.doodle.shown { opacity: var(--o, 0.4); }
+.doodle.f2 { font-family: "Zeyada", var(--hand); }
+.doodle.f3 { font-family: "Homemade Apple", var(--hand); font-size: 0.8em; line-height: 1.7; }
+.doodle.ink { color: var(--ballpoint); }
+.doodle.red { color: var(--red); }
+.doodle.coffee { color: #8b6b4a; }
+.doodle .hl { display: block; }
+.doodle .w { display: inline-block; position: relative; }
+.doodle .by { display: block; margin: 0.1em 0 0 3em; font-size: 0.68em; }
+.doodle .x::after,
+.doodle .xx::after,
+.doodle .u::after,
+.doodle .o::before { content: ""; position: absolute; }
+.doodle .x::after { left: -4%; right: -4%; top: 54%; border-top: 1.4px solid currentColor; transform: rotate(-5deg); }
+.doodle .xx::after { inset: 10% -6%; background: repeating-linear-gradient(112deg, currentColor 0 1.4px, transparent 1.4px 3.2px); }
+.doodle .u::after { left: -3%; right: -8%; bottom: -0.1em; height: 0.4em; border-bottom: 1.4px solid currentColor; border-radius: 0 0 40% 60%; transform: rotate(-1.5deg); }
+.doodle .o::before { inset: -0.05em -0.28em; border: 1.3px solid currentColor; border-radius: 48% 52% 45% 55% / 55% 45% 55% 45%; transform: rotate(-4deg); }
+.doodle .fix { margin-top: 0.6em; }
+.doodle .fix .ins { position: absolute; left: 15%; bottom: 72%; font-size: 0.85em; transform: rotate(-5deg); }
+.doodle svg { display: block; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.doodle svg .again { opacity: 0.55; }
+.doodle svg .thin { opacity: 0.7; }
+.doodle svg .dash { stroke-dasharray: 4 4; }
+.doodle svg .fill { fill: currentColor; stroke: none; }
+.doodle svg text { fill: currentColor; stroke: none; font-family: var(--hand); }
+
+/* The text in front keeps a halo of paper over the scribbles. */
+.name, .intro-text, .space-title, .node .label, .contact {
+  text-shadow: 0 0 2px var(--paper), 0 0 4px var(--paper), 0 0 8px var(--paper), 0 0 14px var(--paper);
 }
-.d-blue { color: var(--blue); opacity: 0.8; }
+
 @media (prefers-reduced-motion: reduce) { .doodle { transition: none; } }
 @media print { .doodles { display: none; } }

@@ -555,7 +555,6 @@ function arrange(projection, { fromCenter = false } = {}) {
   }
 
   if (anim) cancelAnimationFrame(anim);
-  eraseScribbles();
   const duration = reduceMotion ? 0 : fromCenter ? 1600 : 900;
   const t0 = performance.now();
   const ease = (t) => 1 - Math.pow(1 - t, 4);
@@ -573,14 +572,15 @@ function arrange(projection, { fromCenter = false } = {}) {
     }
     place();
     if (t < 1) anim = requestAnimationFrame(step);
-    else { anim = null; scribble(); }
+    else { anim = null; if (scribbledAt !== document.documentElement.clientWidth) scribble(); }
   };
   anim = requestAnimationFrame(step);
 }
 
 // Margins -----------------------------------------------------------------
-// Pencil scribbles in the empty parts of the page: music, verses, code.
-// They go only where nothing else is, and move when the dots move.
+// The back pages of the exercise book: lines copied out, chords, sums,
+// code, drawn over one another. Each visit writes its own from the seed.
+// The text in front keeps a halo of paper so it stays readable.
 
 const doodleLayer = document.createElement("div");
 doodleLayer.className = "doodles";
@@ -588,87 +588,295 @@ doodleLayer.setAttribute("aria-hidden", "true");
 document.body.prepend(doodleLayer);
 const doodleRng = mulberry32(seed * 7 + 3);
 const dr = (min, max) => min + doodleRng() * (max - min);
-const wob = (v, k = 1.2) => (v + dr(-k, k)).toFixed(1);
+const pick = (arr) => arr[Math.floor(doodleRng() * arr.length)];
+const P = (n) => n.toFixed(1);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-function staff(width, bars) {
-  // Five lines that don't quite stay straight, some notes, a bar line or two.
-  const gap = 7, top = 14, n = bars.length;
-  let s = `<svg width="${width}" height="${top * 2 + gap * 4}" viewBox="0 0 ${width} ${top * 2 + gap * 4}">`;
-  for (let l = 0; l < 5; l++) {
-    const y = top + l * gap;
-    s += `<path d="M${wob(2)},${wob(y)} Q${wob(width / 2, 4)},${wob(y, 2)} ${wob(width - 2)},${wob(y)}"/>`;
+// Copied out by hand. Markup, one word at a time: ~struck~, #scribbled out#,
+// _underlined_, {circled}, [first>second] for a correction written above.
+const QUOTES = [
+  ["Je est un autre.", "Rimbaud"],
+  ["I is an other.", ""],
+  ["J’ai tendu des cordes de clocher à clocher ;\ndes guirlandes de fenêtre à fenêtre ;\ndes chaînes d’or d’étoile à étoile,\net je danse.", "R., Illuminations"],
+  ["Elle est retrouvée.\nQuoi ? — L’Éternité.\nC’est la mer allée\navec le soleil.", "Rimbaud"],
+  ["{A} noir, {E} blanc, {I} rouge, {U} vert, {O} bleu : voyelles", ""],
+  ["Il faut être _absolument_ moderne.", ""],
+  ["Wer, wenn ich schriee, hörte mich denn\naus der Engel Ordnungen?", "Rilke, Duineser Elegien"],
+  ["Du mußt dein Leben ändern.\ndevi [cambiare>mutare] la tua vita", "Rilke"],
+  ["Herr: es ist Zeit. Der Sommer war sehr groß.", ""],
+  ["Denn das Schöne ist nichts\nals des Schrecklichen Anfang", "R. M. R."],
+  ["live the _questions_ now", "Rilke"],
+  ["El universo (que otros llaman la Biblioteca)", "Borges"],
+  ["El tiempo es la sustancia de que estoy hecho.\nEl tiempo es un río que me arrebata,\npero yo soy el río", "Borges"],
+  ["yo, que me figuraba el Paraíso\nbajo la especie de una biblioteca", "J. L. B."],
+  ["time forks perpetually\ntoward innumerable #futures# futures", "Borges"],
+  ["_Carry_ _the_ _fire._", ""],
+  ["You never know what worse luck\nyour bad luck has saved you from.", "McCarthy"],
+  ["Whatever exists without my knowledge\nexists without my consent.", "the judge, Blood Meridian"],
+  ["the cold relentless circling\nof the intestate earth", "C. McC., The Road"],
+  ["Fabbricare fabbricare fabbricare\nPreferisco il rumore del mare", "Campana"],
+  ["Fresche le mie parole ne la sera\nti sien come il fruscìo che fan le foglie", "Dino Campana"],
+  ["La sera fumosa d’estate\ndall’alta invetriata mesce chiarori nell’ombra", "Canti Orfici"],
+  ["Io vidi dal ponte della nave\ni colli di Spagna [sparire>svanire]", "Campana"],
+];
+
+const CODE = [
+  "voyelles = {\"A\": \"noir\", \"E\": \"blanc\",\n            \"I\": \"rouge\", \"U\": \"vert\", \"O\": \"bleu\"}",
+  "def je():\n    return autre()",
+  "while road:\n    carry(fire)",
+  "for libro in biblioteca:   # 410 pagine\n    if libro.ha_senso():\n        break",
+  "for _ in range(3):\n    fabbricare()\n# preferisco il rumore del mare",
+  "loss.backward()\noptimizer.step()",
+  "git commit -m \"wip, non toccare\"",
+  "attn = softmax(Q @ K.T / sqrt(d)) @ V",
+  "theta -= lr * grad(L)",
+];
+
+const NOTES = ["rileggere", "?!", "no.", "→ tradurre", "ancora", "p. 410", "!!", "sì", "(dopo)", "Am7  Dm9  ~G7~ G13  Cmaj7", "| Em | C | G | D/F# |", "rit.", "rubato", "x 4", "1854 – 1891", "Montevideo?"];
+
+function handWord(w) {
+  let m;
+  const jit = `style="transform:translateY(${P(dr(-1.2, 1.2))}px) rotate(${P(dr(-2, 2))}deg)"`;
+  if ((m = w.match(/^\[(.+)>(.+)\]$/))) return `<span class="w fix" ${jit}><span class="x">${esc(m[1])}</span><span class="ins">${esc(m[2])}</span></span>`;
+  if ((m = w.match(/^~(.+)~$/))) return `<span class="w x" ${jit}>${esc(m[1])}</span>`;
+  if ((m = w.match(/^#(.+)#$/))) return `<span class="w xx" ${jit}>${esc(m[1])}</span>`;
+  if ((m = w.match(/^_(.+)_$/))) return `<span class="w u" ${jit}>${esc(m[1])}</span>`;
+  if ((m = w.match(/^\{(.+)\}$/))) return `<span class="w o" ${jit}>${esc(m[1])}</span>`;
+  return `<span class="w" ${jit}>${esc(w)}</span>`;
+}
+// Lines that drift: each one starts a little off and leans its own way.
+const handLines = (text, markup = true) => text.split("\n").map((line) => {
+  const indent = line.match(/^ */)[0].length;
+  const words = line.trim().split(/ +/).map((w) => (markup ? handWord(w) : `<span class="w">${esc(w)}</span>`));
+  return `<span class="hl" style="padding-left:${indent * 0.45}em;transform:translateX(${P(dr(-3, 5))}px) rotate(${P(dr(-1.2, 1.2))}deg)">${words.join(" ")}</span>`;
+}).join("");
+
+// Pencil lines: every point a little off, and often gone over twice.
+function wobbly(pts, k) {
+  const q = pts.map(([x, y]) => [x + dr(-k, k), y + dr(-k, k)]);
+  let d = `M${P(q[0][0])},${P(q[0][1])}`;
+  for (let i = 1; i < q.length; i++) {
+    const [x0, y0] = q[i - 1], [x1, y1] = q[i];
+    d += ` Q${P((x0 + x1) / 2 + dr(-k, k))},${P((y0 + y1) / 2 + dr(-k, k))} ${P(x1)},${P(y1)}`;
   }
-  const barW = (width - 8) / n;
-  bars.forEach((notes, b) => {
-    const x0 = 6 + b * barW;
-    notes.forEach((p, i) => {
-      const x = x0 + 10 + i * ((barW - 16) / notes.length);
-      const y = top + gap * 4 - p * (gap / 2);
-      s += `<ellipse class="head" cx="${wob(x, 0.6)}" cy="${y}" rx="4.2" ry="3" transform="rotate(-22 ${x} ${y})"/>`;
-      s += `<path d="M${x + 3.8},${y - 1} L${wob(x + 4, 0.8)},${y - 24}"/>`;
-    });
-    if (b < n - 1) s += `<path d="M${wob(x0 + barW, 0.6)},${top} L${wob(x0 + barW, 0.8)},${top + gap * 4}"/>`;
-  });
-  return s + `</svg>`;
+  return d;
+}
+const pen = (pts, { k = 0.9, w = 1.1, again = 0.55, cls = "" } = {}) =>
+  `<path class="${cls}" d="${wobbly(pts, k)}" stroke-width="${w}"/>` +
+  (doodleRng() < again ? `<path class="again ${cls}" d="${wobbly(pts, k * 1.8)}" stroke-width="${P(w * 0.7)}"/>` : "");
+const svgBox = (w, h, body) => `<svg width="${P(w)}" height="${P(h)}" viewBox="0 0 ${P(w)} ${P(h)}">${body}</svg>`;
+const label = (x, y, t, size = 15, rot = 0) => `<text x="${P(x)}" y="${P(y)}" font-size="${size}" transform="rotate(${P(rot)} ${P(x)} ${P(y)})">${esc(t)}</text>`;
+
+function staffSketch() {
+  const g = 8, top = 22, w = dr(190, 320), h = top + 4 * g + 34;
+  let b = "";
+  for (let l = 0; l < 5; l++) b += pen([[2, top + l * g + dr(-1, 1)], [w * 0.5, top + l * g + dr(-1.5, 1.5)], [w - 2, top + l * g + dr(-2.5, 2.5)]], { k: 0.7, w: 0.9, again: 0.25 });
+  // A treble clef in one go, not quite closed.
+  b += `<path d="M16,${top + 26} c-4,0 -5,-5 -1,-6 c5,-1 8,4 5,8 c-4,5 -13,2 -13,-6 c0,-9 10,-13 13,-20 c2,-5 1,-11 -2,-11 c-3,0 -4,6 -3,12 l4,34 c1,5 -6,6 -7,1" stroke-width="1.3"/>`;
+  if (doodleRng() < 0.5) b += label(30, top + 14, pick(["3", "6", "5"]), 15) + label(30, top + 30, pick(["4", "8"]), 15);
+  let x = 46;
+  const heads = [];
+  while (x < w - 16) {
+    const p = Math.floor(dr(0, 10)), y = top + 4 * g - (p * g) / 2 + 2;
+    if (doodleRng() < 0.18) b += label(x - 9, y + 4, pick(["♯", "♭", "♮"]), 13);
+    const open = doodleRng() < 0.3;
+    b += `<ellipse class="${open ? "" : "fill"}" cx="${P(x)}" cy="${P(y)}" rx="4.4" ry="3.1" stroke-width="1.2" transform="rotate(-24 ${P(x)} ${P(y)})"/>`;
+    const up = p < 5;
+    b += pen([[x + (up ? 4 : -4), y], [x + (up ? 4 : -4), y + (up ? -24 : 24)]], { k: 0.5, w: 1, again: 0.2 });
+    heads.push([x, y]);
+    x += dr(14, 30);
+    if (doodleRng() < 0.2 && x < w - 30) { b += pen([[x - 6, top - 1], [x - 6, top + 4 * g + 1]], { k: 0.6, again: 0.3 }); x += 8; }
+  }
+  if (heads.length > 3 && doodleRng() < 0.7) {
+    const a = heads[1], c = heads[Math.min(heads.length - 1, 4)];
+    b += `<path d="M${P(a[0])},${P(top - 8)} Q${P((a[0] + c[0]) / 2)},${P(top - 22)} ${P(c[0])},${P(top - 8)}" stroke-width="0.9"/>`;
+  }
+  if (doodleRng() < 0.6) b += label(w * dr(0.4, 0.7), top + 4 * g + 28, pick(["rit.", "rubato", "dolce", "p", "cresc.", "x 2"]), 16, dr(-4, 4));
+  return svgBox(w, h, b);
 }
 
-const DOODLES = [
-  () => `<div class="d-music">${staff(dr(190, 240), [[2, 4, 6], [5, 3, 1, 3]])}<span class="d-tempo">rit.</span></div>`,
-  () => `<div class="d-music">${staff(dr(120, 150), [[7, 5], [4]])}</div>`,
-  () => `<div class="d-tempo d-big">♩ = 72</div>`,
-  () => `<div class="d-verse">Nel / mez / zo / del / cam / min / di / no / stra / vi / ta <b class="d-red">11</b></div>`,
-  () => `<div class="d-verse">Solo et pensoso i più deserti campi<br>vo mesurando a passi tardi et lenti</div>`,
-  () => `<div class="d-verse">e il naufragar m’è dolce in questo mare</div>`,
-  () => `<div class="d-verse d-scheme">ABBA<br>ABBA<br>CDC<br>DCD</div>`,
-  () => `<pre class="d-code">def endecasillabo(verso):\n    return len(sillabe(verso)) == 11</pre>`,
-  () => `<pre class="d-code">for nota in battuta:\n    suona(nota)</pre>`,
-  () => `<pre class="d-code">while not sonetto.finito():\n    riscrivi()  <span class="d-blue"># ancora</span></pre>`,
-  () => `<pre class="d-code">model.fit(X, y)</pre>`,
-];
-// Each visit writes its scribbles once; later arrangements only move them.
-const doodleEls = DOODLES.map((make) => {
+function chordBox() {
+  const [name, shape] = pick([["Am7", "x02010"], ["Em7", "022030"], ["Cmaj7", "x32000"], ["Dm7", "xx0211"], ["Fmaj7", "xx3210"], ["G", "320003"]]);
+  const s = 9, f = 12, x0 = 8, y0 = 30, w = x0 * 2 + s * 5, h = y0 + f * 4 + 8;
+  let b = label(x0 + 2, 15, name, 18, dr(-5, 5));
+  b += pen([[x0, y0], [x0 + s * 5, y0]], { w: 2, again: 0.6 });
+  for (let i = 0; i < 6; i++) b += pen([[x0 + i * s, y0], [x0 + i * s, y0 + f * 4]], { k: 0.5, w: 0.8, again: 0.15 });
+  for (let i = 1; i <= 4; i++) b += pen([[x0, y0 + i * f], [x0 + s * 5, y0 + i * f]], { k: 0.5, w: 0.8, again: 0.15 });
+  [...shape].forEach((c, i) => {
+    const x = x0 + i * s;
+    if (c === "x") b += label(x - 3, y0 - 4, "x", 11);
+    else if (c === "0") b += `<circle cx="${x}" cy="${y0 - 7}" r="2.6" stroke-width="0.9"/>`;
+    else b += `<circle class="fill" cx="${P(x + dr(-0.6, 0.6))}" cy="${P(y0 + (+c - 0.5) * f)}" r="3.4"/>`;
+  });
+  return svgBox(w, h, b);
+}
+
+function netSketch() {
+  const layers = pick([[3, 5, 4, 2], [4, 6, 3], [2, 4, 4, 1], [3, 4, 3]]);
+  const gx = dr(34, 46), gy = 18, w = gx * (layers.length - 1) + 24, h = gy * (Math.max(...layers) - 1) + 24;
+  const pos = layers.map((n, l) => Array.from({ length: n }, (_, i) => [12 + l * gx, h / 2 + (i - (n - 1) / 2) * gy]));
+  let b = "";
+  for (let l = 0; l < pos.length - 1; l++) for (const a of pos[l]) for (const c of pos[l + 1]) b += `<path class="thin" d="M${P(a[0])},${P(a[1])} L${P(c[0] + dr(-1, 1))},${P(c[1] + dr(-1, 1))}" stroke-width="0.5"/>`;
+  for (const col of pos) for (const [x, y] of col) b += `<circle cx="${P(x)}" cy="${P(y)}" r="${P(dr(4.5, 6))}" stroke-width="1.1" style="fill:var(--paper)"/>`;
+  return svgBox(w, h, b);
+}
+
+function lossSketch() {
+  const w = 170, h = 110;
+  let b = pen([[18, 6], [18, 90], [164, 90]], { w: 1.1, again: 0.7 });
+  const train = [], val = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14, x = 24 + t * 132;
+    train.push([x, 86 - 62 * (1 - Math.exp(-t * 4)) + dr(-2, 2)]);
+    val.push([x, 86 - 54 * (1 - Math.exp(-t * 4)) + (t > 0.55 ? (t - 0.55) * 70 : 0) + dr(-2, 2)]);
+  }
+  b += pen(train, { k: 0.6, w: 1.1 }) + pen(val, { k: 0.6, w: 1, cls: "dash", again: 0 });
+  b += label(2, 40, "loss", 13, -90) + label(120, 106, "epoch", 13);
+  b += pen([[110, 20], [128, 38], [124, 30], [128, 38], [120, 36]], { k: 0.4, w: 0.9, again: 0 }) + label(84, 16, "stop?", 15, -6);
+  return svgBox(w, h, b);
+}
+
+function cubeSketch() {
+  const s = dr(34, 56), o = s * 0.42, w = s + o + 8, h = s + o + 8;
+  const f = [[4, o + 4], [4 + s, o + 4], [4 + s, o + 4 + s], [4, o + 4 + s], [4, o + 4]];
+  const k = f.map(([x, y]) => [x + o, y - o]);
+  let b = pen(f, { k: 0.8, again: 0.8 }) + pen(k, { k: 0.8, again: 0.6 });
+  for (let i = 0; i < 4; i++) b += pen([f[i], k[i]], { k: 0.6, again: 0.4 });
+  for (let i = 1; i < 9; i++) b += `<path class="thin" d="M${P(4 + s + i * o / 9)},${P(o + 4 - i * o / 9)} l0,${P(s * dr(0.85, 1))}" stroke-width="0.6"/>`;
+  return svgBox(w, h, b);
+}
+
+function spiralSketch() {
+  const turns = dr(3, 6), r = dr(22, 42), pts = [];
+  for (let a = 0; a < turns * Math.PI * 2; a += 0.35) {
+    const rr = (a / (turns * Math.PI * 2)) * r;
+    pts.push([r + 4 + rr * Math.cos(a), r + 4 + rr * Math.sin(a)]);
+  }
+  return svgBox(r * 2 + 8, r * 2 + 8, pen(pts, { k: 0.7, w: 1, again: 0.3 }));
+}
+
+function hatchSketch() {
+  const w = dr(50, 120), h = dr(24, 60), n = Math.round(w / 4);
+  let b = "";
+  for (let i = 0; i < n; i++) {
+    const x = (i / n) * (w + h) - h;
+    b += `<path d="M${P(x + dr(-1, 1))},${P(h - dr(0, 4))} L${P(x + h + dr(-2, 2))},${P(dr(0, 4))}" stroke-width="${P(dr(0.5, 1))}"/>`;
+  }
+  return svgBox(w, h, b);
+}
+
+function arrowSketch() {
+  const w = dr(60, 140), h = dr(20, 50), up = doodleRng() < 0.5;
+  const y0 = up ? h - 6 : 6, y1 = up ? 8 : h - 8;
+  const mid = [w / 2, up ? -h * 0.2 : h * 1.2];
+  let b = `<path d="M6,${P(y0)} Q${P(mid[0])},${P(mid[1])} ${P(w - 8)},${P(y1)}" stroke-width="1.1"/>`;
+  b += pen([[w - 18, y1 - 6], [w - 8, y1], [w - 18, y1 + 6]], { k: 0.5, again: 0.5 });
+  return svgBox(w, h, b);
+}
+
+function starSketch() {
+  const r = dr(6, 12);
+  let b = "";
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI) / 3 + dr(-0.2, 0.2);
+    b += pen([[r + 2 - r * Math.cos(a), r + 2 - r * Math.sin(a)], [r + 2 + r * Math.cos(a), r + 2 + r * Math.sin(a)]], { k: 0.4, again: 0.4 });
+  }
+  return svgBox(r * 2 + 4, r * 2 + 4, b);
+}
+
+function coffeeRing() {
+  const r = dr(48, 70), c = r + 10, gap = dr(0, Math.PI * 2);
+  return svgBox(c * 2, c * 2,
+    `<circle cx="${P(c)}" cy="${P(c)}" r="${P(r)}" stroke-width="${P(dr(3, 6))}" stroke-dasharray="${P(r * 4.6)} ${P(r * 1.6)}" transform="rotate(${P((gap * 180) / Math.PI)} ${P(c)} ${P(c)})"/>` +
+    `<circle cx="${P(c + 3)}" cy="${P(c + 2)}" r="${P(r - 3)}" stroke-width="1" opacity="0.6"/>`);
+}
+
+// What a page can hold. Every quote once; the rest drawn at random.
+function makeDoodles() {
+  const out = [];
+  // Red pencil only for the odd note to self; ballpoint for some lines.
+  const text = (html, { faint = false, font = pick(["f1", "f1", "f2", "f3"]), red = false } = {}) => {
+    const size = faint ? dr(2.2, 3.4) : dr(1.05, 1.8);
+    const ink = red && doodleRng() < 0.4 ? "red" : doodleRng() < 0.2 ? "ink" : "";
+    const tone = (faint ? dr(0.1, 0.15) : dr(0.24, 0.46)) * (ink ? 0.8 : 1);
+    out.push({ html, cls: `t ${font} ${ink}${faint ? " faint" : ""}`, size, tone });
+  };
+  for (const [q, by] of QUOTES) {
+    text(handLines(q) + (by ? `<span class="by">${esc(by)}</span>` : ""), { faint: doodleRng() < 0.22, font: pick(["f1", "f2", "f3"]) });
+  }
+  for (const c of CODE) text(handLines(c, false), { font: pick(["f1", "f2"]) });
+  for (let i = 0; i < 7; i++) text(handLines(pick(NOTES)), { red: true });
+  const sketches = [staffSketch, staffSketch, staffSketch, chordBox, chordBox, netSketch, lossSketch, cubeSketch, spiralSketch, spiralSketch,
+    hatchSketch, hatchSketch, arrowSketch, arrowSketch, arrowSketch, starSketch, starSketch, starSketch];
+  for (const make of sketches) out.push({ html: make(), cls: `s ${doodleRng() < 0.2 ? "ink" : ""}`, size: dr(0.8, 1.35), tone: dr(0.3, 0.55) });
+  if (doodleRng() < 0.7) out.push({ html: coffeeRing(), cls: "s coffee", size: 1, tone: dr(0.1, 0.16) });
+  return shuffledWith(out, doodleRng);
+}
+
+const doodleEls = makeDoodles().map((d) => {
   const el = document.createElement("div");
-  el.className = "doodle";
-  el.innerHTML = make();
-  el.dataset.tilt = dr(-7, 7).toFixed(1);
+  el.className = `doodle ${d.cls}`;
+  el.innerHTML = d.html;
+  el.style.setProperty("--o", P(d.tone));
+  if (d.cls.startsWith("t")) el.style.fontSize = `${P(d.size)}rem`;
+  else el.style.setProperty("--k", P(d.size));
+  el.dataset.tilt = P(d.cls.includes("faint") ? dr(-10, 10) : dr(-14, 14));
   doodleLayer.appendChild(el);
   return el;
 });
+
+// Foreground text the scribbles should mostly stay out from under.
+const KEEP_CLEAR = ".name .word, .role, .lede, .space-title, .node .label, .cluster-label, .contact h2, .contact .email, .elsewhere li";
+let scribbledAt = 0;
 
 function scribble() {
   const base = document.body.getBoundingClientRect();
   const W = document.documentElement.clientWidth;
   const H = document.body.scrollHeight;
-  const pad = W < 600 ? 14 : 18;
-  const taken = [...document.querySelectorAll(
-    ".name .word, .role, .lede, .space-title, .node, .cluster-ring, .cluster-label, .contact"
-  )].map((el) => {
+  scribbledAt = W;
+  const clear = [...document.querySelectorAll(KEEP_CLEAR)].map((el) => {
     const r = el.getBoundingClientRect();
-    return { x0: r.left - base.left - pad, y0: r.top - base.top - pad, x1: r.right - base.left + pad, y1: r.bottom - base.top + pad };
+    return { x0: r.left - base.left - 6, y0: r.top - base.top - 4, x1: r.right - base.left + 6, y1: r.bottom - base.top + 4 };
   });
-  const hits = (a) => taken.some((b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0);
+  const placed = [];
+  const cover = (a, list) => {
+    const area = (a.x1 - a.x0) * (a.y1 - a.y0);
+    let s = 0;
+    for (const b of list) {
+      const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      if (w > 0 && h > 0) s += (w * h) / area;
+    }
+    return s;
+  };
+  const budget = Math.round(Math.min(doodleEls.length, Math.max(12, (W * H) / (W < 600 ? 56000 : 46000))));
 
-  for (const el of shuffledWith(doodleEls, doodleRng)) {
+  doodleEls.forEach((el, i) => {
+    if (i >= budget) { el.classList.remove("shown"); el.hidden = true; return; }
+    el.hidden = false;
     el.style.transform = "none";
-    const w = el.offsetWidth, h = el.offsetHeight;
+    const k = parseFloat(el.style.getPropertyValue("--k")) || 1;
+    const ow = el.offsetWidth, oh = el.offsetHeight, w = ow * k, h = oh * k;
     const a = (parseFloat(el.dataset.tilt) * Math.PI) / 180;
     const bw = w * Math.abs(Math.cos(a)) + h * Math.abs(Math.sin(a));
     const bh = w * Math.abs(Math.sin(a)) + h * Math.abs(Math.cos(a));
-    let spot = null;
-    for (let tries = 0; tries < 80 && !spot && bw < W - 8; tries++) {
-      const cx = dr(bw / 2 + 4, W - bw / 2 - 4), cy = dr(bh / 2 + 4, H - bh / 2 - 4);
+    const faint = el.classList.contains("faint") || el.classList.contains("coffee");
+    let best = null;
+    for (let t = 0; t < 30; t++) {
+      // Free to run off the edge of the page, like the real thing.
+      const cx = dr(-bw * 0.1, W + bw * 0.1), cy = dr(bh / 2, H - bh / 2);
       const box = { x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2 };
-      if (!hits(box)) spot = { cx, cy, box };
+      const c = cover(box, clear);
+      const score = c * 10 + cover(box, placed) * 0.5 + doodleRng() * 0.1;
+      if (!best || score < best.score) best = { score, c, cx, cy, box };
     }
-    if (!spot) { el.classList.remove("shown"); continue; }
-    taken.push({ x0: spot.box.x0 - 24, y0: spot.box.y0 - 24, x1: spot.box.x1 + 24, y1: spot.box.y1 + 24 });
-    el.style.left = `${spot.cx - w / 2}px`;
-    el.style.top = `${spot.cy - h / 2}px`;
-    el.style.transform = `rotate(${el.dataset.tilt}deg)`;
+    if (best.c > (faint ? 0.45 : 0.12)) { el.classList.remove("shown"); return; }
+    placed.push(best.box);
+    el.style.transform = `translate(${P(best.cx - ow / 2)}px, ${P(best.cy - oh / 2)}px) rotate(${el.dataset.tilt}deg) scale(${k})`;
     el.classList.add("shown");
-  }
+  });
 }
-// A late web font changes the size of labels: find new spots once it lands.
+
+// A late web font changes the size of the text: write it again once it lands.
 if (document.fonts) {
   let fontTimer;
   document.fonts.addEventListener("loadingdone", () => {
@@ -676,7 +884,6 @@ if (document.fonts) {
     fontTimer = setTimeout(() => { if (!anim && space.classList.contains("ready")) scribble(); }, 100);
   });
 }
-const eraseScribbles = () => doodleEls.forEach((el) => el.classList.remove("shown"));
 
 function shuffledWith(arr, r) {
   const a = arr.slice();
@@ -808,5 +1015,8 @@ dialog.addEventListener("close", () => {
 // Go ----------------------------------------------------------------------
 
 const begin = () => arrange(current, { fromCenter: true });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(begin);
+const HANDS = ["Reenie Beanie", "Zeyada", "Homemade Apple"];
+if (document.fonts && document.fonts.ready) {
+  Promise.all([document.fonts.ready, ...HANDS.map((f) => document.fonts.load(`1rem "${f}"`))]).catch(() => {}).then(begin);
+}
 else window.addEventListener("load", begin);
