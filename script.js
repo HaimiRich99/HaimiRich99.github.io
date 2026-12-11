@@ -32,6 +32,26 @@ const ITEMS = [
     media: [],
   },
   {
+    id: "atlante",
+    title: "Atlante delle riviste",
+    short: "Italian literary magazines",
+    year: "2026",
+    kind: "Text",
+    audience: "Writers and readers",
+    madeFor: "Personal project, updated every day",
+    subtitle: "A map of Italy’s online literary magazines: what they publish, when they last came out, which are still alive.",
+    body: [
+      "A hand-curated catalogue of 222 magazines, sorted by what they publish: fiction, poetry, criticism, or a mix. Every morning a GitHub Action visits each one, reads its WordPress, Substack or RSS feed, and records the latest issue and the last eight articles, with author and opening lines.",
+      "The site is static, with no server and no database: the daily run commits fresh data and GitHub Pages republishes it.",
+    ],
+    tools: ["Python", "Web scraping", "GitHub Actions", "Web app"],
+    links: [
+      { label: "Open the atlas", href: "https://haimirich99.github.io/atlante-riviste/" },
+      { label: "See the code on GitHub", href: "https://github.com/HaimiRich99/atlante-riviste" },
+    ],
+    media: [],
+  },
+  {
     id: "utopia",
     title: "Utopia",
     short: "geospatial assistant",
