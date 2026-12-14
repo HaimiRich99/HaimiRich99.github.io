@@ -46,15 +46,15 @@ const ITEMS = [
     ],
     tools: ["Python", "Web scraping", "GitHub Actions", "Web app"],
     links: [
-      { label: "Open the atlas", href: "https://haimirich99.github.io/atlante-riviste/" },
-      { label: "See the code on GitHub", href: "https://github.com/HaimiRich99/atlante-riviste" },
+      { label: "Open the atlas", href: "https://atlanteriviste.github.io/" },
+      { label: "See the code on GitHub", href: "https://github.com/atlanteriviste/atlanteriviste.github.io" },
     ],
     media: [{
       type: "image",
       src: "media/atlante.png",
       alt: "The atlas home page: a coloured shape for each magazine at the top, and below it cards for the magazines, most recent first.",
       label: "The home page",
-      href: "https://haimirich99.github.io/atlante-riviste/",
+      href: "https://atlanteriviste.github.io/",
       action: "Open the atlas",
     }],
   },
