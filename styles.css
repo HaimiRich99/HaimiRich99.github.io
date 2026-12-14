@@ -1,30 +1,30 @@
 /* Tokens ------------------------------------------------------------
-   A squared exercise book, marked with a red-and-blue pencil. */
+   A squared exercise book, marked in red pencil and dark purple ink. */
 :root {
   --paper: #f3f6fa;      /* the page */
   --paper-hi: #fbfcfe;   /* the detail sheet */
   --grid: #d8e2ee;       /* quadretti */
-  --ink: #14213d;        /* fountain-pen blue-black */
-  --ink-soft: #46546e;   /* secondary text */
+  --ink: #1c1530;        /* fountain-pen aubergine-black */
+  --ink-soft: #4f4762;   /* secondary text */
   --pencil: #8a97ad;     /* graph edges, in graphite */
   --red: #d21f3c;        /* matita rossa: whatever is active */
-  --blue: #2346a6;       /* matita blu: links */
+  --blue: #4a1f73;       /* dark purple ink: links and choices */
 
-  /* One colour per kind of data, on the same red-to-blue arc as the pencil.
+  /* One colour per kind of data, on one arc from red pencil to dark purple.
      The base fills dots, `deep` is for text, `tint` for light marks. */
   --maps: #c9433a;      --maps-deep: #a3241c;      --maps-tint: #f3d1cc;
   --survey: #b02a5b;    --survey-deep: #93163f;    --survey-tint: #f0d0db;
   --docs: #8e1f3f;      --docs-deep: #7a1a36;      --docs-tint: #ecd3da;
   --text-c: #7b3f8c;    --text-deep: #5a2c69;      --text-tint: #e6d8ec;
-  --tables: #5b4bb7;    --tables-deep: #43378c;    --tables-tint: #ddd9f1;
-  --med: #3f5fae;       --med-deep: #2e4688;       --med-tint: #d8def0;
-  --sound: #2a3d75;     --sound-deep: #1f2f5e;     --sound-tint: #d5daea;
+  --tables: #6d3fa6;    --tables-deep: #522c80;    --tables-tint: #e3d8f0;
+  --med: #55307f;       --med-deep: #3f2163;       --med-tint: #ddd3e9;
+  --sound: #3a1d52;     --sound-deep: #2b143e;     --sound-tint: #d9d0e2;
 
   --display: "Anybody", "Arial Narrow", sans-serif;
   --text: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
   --hand: "Reenie Beanie", "Segoe Print", cursive;
   --graphite: #5f6878;   /* scribbles, soft pencil */
-  --ballpoint: #2f4ba3;
+  --ballpoint: #4b2a7a;
 
   --step--1: 0.9375rem;
   --step-0: 1.125rem;
@@ -315,7 +315,7 @@ img { display: block; max-width: 100%; }
     var(--kind) calc(clamp(1rem, 3.5vw, 1.75rem) + 2px),
     transparent calc(clamp(1rem, 3.5vw, 1.75rem) + 2px));
 }
-.detail::backdrop { background: rgba(20, 33, 61, 0.5); }
+.detail::backdrop { background: rgba(28, 21, 48, 0.5); }
 .detail[open] { animation: slide-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes slide-in { from { transform: translateX(100%); } }
 
@@ -359,6 +359,8 @@ img { display: block; max-width: 100%; }
 }
 .media-frame.pdf { aspect-ratio: 4 / 3; }
 .media-frame.audio { aspect-ratio: auto; height: 450px; }
+.media-frame.still { aspect-ratio: auto; background: none; border: 1px solid var(--grid); }
+.media-frame.still img { display: block; width: 100%; height: auto; }
 .media-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .media-start {
   position: absolute;

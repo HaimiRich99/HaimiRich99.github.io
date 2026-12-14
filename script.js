@@ -49,7 +49,14 @@ const ITEMS = [
       { label: "Open the atlas", href: "https://haimirich99.github.io/atlante-riviste/" },
       { label: "See the code on GitHub", href: "https://github.com/HaimiRich99/atlante-riviste" },
     ],
-    media: [],
+    media: [{
+      type: "image",
+      src: "media/atlante.png",
+      alt: "The atlas home page: a coloured shape for each magazine at the top, and below it cards for the magazines, most recent first.",
+      label: "The home page",
+      href: "https://haimirich99.github.io/atlante-riviste/",
+      action: "Open the atlas",
+    }],
   },
   {
     id: "utopia",
@@ -177,15 +184,18 @@ const ITEMS = [
   {
     id: "articles",
     title: "Articles",
-    short: "for Il Nemico",
+    short: "for Il Nemico and Pangea",
     year: "Ongoing",
     kind: "Text",
     audience: "Anyone reading",
     madeFor: "Outside work",
-    subtitle: "Pieces I have written for the magazine Il Nemico.",
-    body: ["Writing of a different kind, collected in the magazine’s archive."],
+    subtitle: "Pieces I have written for the magazines Il Nemico and Pangea.",
+    body: ["Writing of a different kind, collected in each magazine’s archive."],
     tools: ["After hours", "Writing"],
-    links: [{ label: "Read my articles", href: "https://ilnemico.it/archivio/?aut=1807" }],
+    links: [
+      { label: "Read my articles in Il Nemico", href: "https://ilnemico.it/search?q=haimi+rich&options%5Bprefix%5D=last&type=article" },
+      { label: "Read my articles in Pangea", href: "https://www.pangea.news/tag/enrico-santoro/" },
+    ],
     media: [],
   },
   {
@@ -514,7 +524,7 @@ function drawZones(zones) {
     ring.className = "cluster-ring";
     ring.style.width = `${w}px`;
     ring.style.height = `${h}px`;
-    ring.style.color = `var(--${z.colour})`;
+    ring.style.color = `var(--${z.colour === "text" ? "text-c" : z.colour})`;
     ring.style.borderRadius = `${wobble()}% ${wobble()}% ${wobble()}% ${wobble()}% / ${wobble()}% ${wobble()}% ${wobble()}% ${wobble()}%`;
     ring.style.transform = `translate(${cx - w / 2}px, ${cy - h / 2}px) rotate(${tilt.toFixed(1)}deg)`;
 
@@ -927,6 +937,16 @@ function mediaFigure(m) {
   fig.className = "media";
   const frame = document.createElement("div");
   frame.className = "media-frame" + (m.type === "pdf" ? " pdf" : m.type === "soundcloud" ? " audio" : "");
+
+  // A still picture, linked to the thing it shows.
+  if (m.type === "image") {
+    frame.classList.add("still");
+    frame.innerHTML = `<a href="${m.href}" target="_blank" rel="noopener"><img src="${m.src}" alt="${m.alt}" loading="lazy"></a>`;
+    const cap = document.createElement("figcaption");
+    cap.innerHTML = `${m.label}. <a href="${m.href}" target="_blank" rel="noopener">${m.action}</a>`;
+    fig.append(frame, cap);
+    return fig;
+  }
 
   // The SoundCloud player loads straight away: it has its own play button.
   if (m.type === "soundcloud") {
